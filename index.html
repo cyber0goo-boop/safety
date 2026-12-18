@@ -639,6 +639,17 @@
       font-weight: 600;
     }
     .btn-mini:hover { background: #f1f5f9; }
+    .btn-mini-edit {
+      padding: 5px 10px;
+      font-size: 11.5px;
+      border-radius: 5px;
+      border: 1px solid #93c5fd;
+      background: #eff6ff;
+      color: #1e40af;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-mini-edit:hover { background: #dbeafe; }
     .btn-mini-approve {
       padding: 5px 10px;
       font-size: 11.5px;
@@ -887,6 +898,11 @@
       max-width: 390px;
       box-shadow: 0 12px 30px rgba(0,0,0,0.2);
     }
+    .modal-box.wide {
+      max-width: 780px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
     .modal-box h3 { font-size: 17px; font-weight: 800; margin-bottom: 6px; color: #0f172a; }
     .modal-box p { font-size: 12.5px; color: #64748b; margin-bottom: 16px; }
     .modal-box input {
@@ -896,6 +912,22 @@
       border-radius: 8px;
       font-size: 14px;
       margin-bottom: 14px;
+    }
+    .edit-item-row {
+      display: grid;
+      grid-template-columns: 120px 1fr 140px 38px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+      padding: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    .edit-item-row select, .edit-item-row input {
+      margin-bottom: 0 !important;
+      padding: 7px 9px !important;
+      font-size: 12.5px !important;
     }
     .modal-actions {
       display: flex;
@@ -1332,7 +1364,7 @@
       </div>
     </div>
 
-    <!-- 온라인 접수 현황 및 [관리자 전용] 승인/반려 처리 테이블 -->
+    <!-- 온라인 접수 현황 및 [관리자 전용] 승인/수정/반려 처리 테이블 -->
     <div class="survey-card">
       <div class="survey-header" style="margin-bottom:14px;">
         <div>
@@ -1359,7 +1391,7 @@
               <th>담당공정</th>
               <th>신청 보호구 요약 (품목 · 사이즈 · 기타 KCs번호)</th>
               <th>비고</th>
-              <th class="admin-only">담당자 승인 / 관리</th>
+              <th class="admin-only">담당자 수정 / 승인 / 관리</th>
             </tr>
           </thead>
           <tbody id="onlineSurveyHistoryBody"></tbody>
@@ -1573,6 +1605,93 @@
   </div>
 </div>
 
+<!-- [관리자 전용] 수요조사 신청서 수정 모달 -->
+<div id="editSurveyModal" class="modal-backdrop">
+  <div class="modal-box wide">
+    <h3>✏️ 수요조사 신청서 수정</h3>
+    <p>잘못 신청된 특정 품목만 수정·삭제하거나 누락된 품목을 추가할 수 있습니다. 저장 시 승인완료 건은 지급대장에도 자동 반영됩니다.</p>
+    <input type="hidden" id="editSurveyId" />
+
+    <div class="form-grid" style="margin-bottom:14px;">
+      <div class="form-field">
+        <label>부서 / 팀명</label>
+        <input type="text" id="editSvDept" style="margin-bottom:0;" />
+      </div>
+      <div class="form-field">
+        <label>사번</label>
+        <input type="text" id="editSvEmpId" style="margin-bottom:0;" />
+      </div>
+      <div class="form-field">
+        <label>성명</label>
+        <input type="text" id="editSvName" style="margin-bottom:0;" />
+      </div>
+      <div class="form-field">
+        <label>주요 담당공정</label>
+        <select id="editSvProcess" style="margin-bottom:0; padding:9px 11px;">
+          <option value="전기">전기</option>
+          <option value="설비">설비</option>
+          <option value="목공/도장">목공/도장</option>
+          <option value="미화/경비">미화/경비</option>
+          <option value="통신">통신</option>
+          <option value="환경">환경</option>
+          <option value="조경">조경</option>
+          <option value="우편">우편</option>
+          <option value="관재">관재</option>
+          <option value="안전">안전</option>
+          <option value="소방">소방</option>
+          <option value="기타">기타</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>안전화 사이즈 (mm)</label>
+        <select id="editSvShoeSize" style="margin-bottom:0; padding:9px 11px;">
+          <option value="">해당없음</option>
+          <option value="230">230</option>
+          <option value="235">235</option>
+          <option value="240">240</option>
+          <option value="245">245</option>
+          <option value="250">250</option>
+          <option value="255">255</option>
+          <option value="260">260</option>
+          <option value="265">265</option>
+          <option value="270">270</option>
+          <option value="275">275</option>
+          <option value="280">280</option>
+          <option value="285">285</option>
+          <option value="290">290</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>지급사유</label>
+        <select id="editSvReason" style="margin-bottom:0; padding:9px 11px;">
+          <option value="신규지급">신규지급</option>
+          <option value="정기교체">정기교체</option>
+          <option value="노후교체">노후교체</option>
+          <option value="파손교체">파손교체</option>
+          <option value="분실재지급">분실재지급</option>
+          <option value="소모품보충">소모품보충</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-field" style="margin-bottom:14px;">
+      <label>비고</label>
+      <input type="text" id="editSvNote" style="margin-bottom:0;" />
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <strong style="font-size:13px; color:#0f172a;">신청 보호구 품목 목록 (개별 수정 / 삭제)</strong>
+      <button type="button" class="btn-mini" onclick="addEditSurveyItemRow()">+ 보호구 품목 추가</button>
+    </div>
+    <div id="editItemsContainer" style="margin-bottom:16px;"></div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-mini" onclick="closeEditSurveyModal()">취소</button>
+      <button type="button" class="btn btn-primary" onclick="saveEditedSurvey()">💾 수정 내용 저장</button>
+    </div>
+  </div>
+</div>
+
 <!-- 관리자 모드 비밀번호 인증 모달 -->
 <div id="adminModal" class="modal-backdrop">
   <div class="modal-box">
@@ -1638,7 +1757,7 @@
   let approvers = [...DEFAULT_APPROVERS];
   let isAdmin = false;
   let adminSettings = {
-    password: '3110',
+    password: '1234',
     deadlineStart: '',
     deadlineEnd: '',
     noticeMsg: ''
@@ -1763,7 +1882,7 @@
       badge.className = 'role-badge role-admin';
       badge.textContent = '🔑 관리자 모드 (전체 기능 활성화)';
       loginBtn.style.display = 'none';
-      subText.textContent = '관리자 모드: 수요조사 승인 처리 · 지급대장 결재 출력 · 엑셀 업로드/다운로드 · 접수 기한 설정';
+      subText.textContent = '관리자 모드: 수요조사 승인·수정 처리 · 지급대장 결재 출력 · 엑셀 업로드/다운로드 · 접수 기한 설정';
     } else {
       badge.className = 'role-badge role-applicant';
       badge.textContent = '👤 신청자 모드 (수요조사 전용)';
@@ -2478,11 +2597,15 @@
 
       const actionHtml = st === 'pending'
         ? `<div style="display:flex; gap:5px; flex-wrap:wrap;">
+             <button type="button" class="btn-mini-edit" onclick="openEditSurveyModal('${s.surveyId}')">✏️ 수정</button>
              <button type="button" class="btn-mini-approve" onclick="approveSurvey('${s.surveyId}')">✅ 승인</button>
              <button type="button" class="btn-mini" onclick="rejectSurvey('${s.surveyId}')">반려</button>
              <button type="button" class="btn-mini-del" onclick="deleteOnlineSurvey('${s.surveyId}')">삭제</button>
            </div>`
-        : `<button type="button" class="btn-mini-del" onclick="deleteOnlineSurvey('${s.surveyId}')">삭제</button>`;
+        : `<div style="display:flex; gap:5px; flex-wrap:wrap;">
+             <button type="button" class="btn-mini-edit" onclick="openEditSurveyModal('${s.surveyId}')">✏️ 수정</button>
+             <button type="button" class="btn-mini-del" onclick="deleteOnlineSurvey('${s.surveyId}')">삭제</button>
+           </div>`;
 
       return `
         <tr>
@@ -2499,6 +2622,136 @@
         </tr>
       `;
     }).join('');
+  }
+
+  // =========================================================
+  // [관리자 전용] 온라인 수요조사 신청서 수정 기능
+  // =========================================================
+  function openEditSurveyModal(surveyId) {
+    if (!isAdmin) return;
+    const s = onlineSurveys.find(item => item.surveyId === surveyId);
+    if (!s) return;
+
+    document.getElementById('editSurveyId').value = s.surveyId;
+    document.getElementById('editSvDept').value = s.dept || '';
+    document.getElementById('editSvEmpId').value = s.empId || '';
+    document.getElementById('editSvName').value = s.name || '';
+    document.getElementById('editSvProcess').value = s.process || '기타';
+    document.getElementById('editSvShoeSize').value = s.shoeSize || '';
+    document.getElementById('editSvReason').value = s.reason || '신규지급';
+    document.getElementById('editSvNote').value = s.note || '';
+
+    const container = document.getElementById('editItemsContainer');
+    container.innerHTML = '';
+    (s.items || []).forEach(it => addEditSurveyItemRow(it));
+
+    document.getElementById('editSurveyModal').classList.add('show');
+  }
+
+  function closeEditSurveyModal() {
+    document.getElementById('editSurveyModal').classList.remove('show');
+  }
+
+  function addEditSurveyItemRow(it = { category: '안전모', item: '', kcs: '', isCustom: false }) {
+    const container = document.getElementById('editItemsContainer');
+    const row = document.createElement('div');
+    row.className = 'edit-item-row';
+    const categories = ['안전모', '안전화', '보안경', '방음용 보호구', '호흡보호구', '특수보호구'];
+    const catOptions = categories.map(c =>
+      `<option value="${c}" ${it.category === c ? 'selected' : ''}>${c}</option>`
+    ).join('');
+
+    row.innerHTML = `
+      <select class="e-cat">${catOptions}</select>
+      <input type="text" class="e-item" value="${String(it.item || '').replace(/"/g, '&quot;')}" placeholder="세부 규격·제품명 입력" />
+      <input type="text" class="e-kcs" value="${String(it.kcs || '').replace(/"/g, '&quot;')}" placeholder="KCs 인증번호" />
+      <button type="button" class="btn-mini-del" style="padding:7px 0;" onclick="this.closest('.edit-item-row').remove()" title="이 품목 삭제">×</button>
+    `;
+    container.appendChild(row);
+  }
+
+  function saveEditedSurvey() {
+    if (!isAdmin) return;
+    const surveyId = document.getElementById('editSurveyId').value;
+    const s = onlineSurveys.find(item => item.surveyId === surveyId);
+    if (!s) return;
+
+    const dept = document.getElementById('editSvDept').value.trim();
+    const empId = document.getElementById('editSvEmpId').value.trim();
+    const name = document.getElementById('editSvName').value.trim();
+    const process = document.getElementById('editSvProcess').value;
+    const shoeSize = document.getElementById('editSvShoeSize').value;
+    const reason = document.getElementById('editSvReason').value;
+    const note = document.getElementById('editSvNote').value.trim();
+
+    if (!dept || !empId || !name) {
+      alert('부서/팀명, 사번, 성명은 비워둘 수 없습니다.');
+      return;
+    }
+
+    const itemRows = Array.from(document.querySelectorAll('#editItemsContainer .edit-item-row'));
+    const updatedItems = [];
+    for (const row of itemRows) {
+      const cat = row.querySelector('.e-cat').value;
+      const itemName = row.querySelector('.e-item').value.trim();
+      const kcsVal = row.querySelector('.e-kcs').value.trim();
+      if (!itemName) {
+        alert(`[${cat}] 품목의 세부 규격·제품명을 입력하거나 필요 없으면 × 버튼으로 삭제해 주세요.`);
+        row.querySelector('.e-item').focus();
+        return;
+      }
+      updatedItems.push({
+        category: cat,
+        item: itemName,
+        kcs: kcsVal || DEFAULT_KCS_MAP[itemName] || 'KCs 인증',
+        isCustom: !DEFAULT_KCS_MAP[itemName]
+      });
+    }
+
+    if (updatedItems.length === 0) {
+      alert('최소 1개 이상의 보호구 품목이 남아 있어야 합니다.');
+      return;
+    }
+
+    s.dept = dept;
+    s.empId = empId;
+    s.name = name;
+    s.process = process;
+    s.shoeSize = shoeSize;
+    s.reason = reason;
+    s.note = note;
+    s.items = updatedItems;
+
+    const summaryParts = updatedItems.map(it => {
+      const sizePart = (it.category === '안전화' && shoeSize) ? `(${shoeSize}mm)` : '';
+      const otherPart = it.isCustom ? ` [기타·KCs:${it.kcs}]` : '';
+      return `${it.item}${sizePart}${otherPart}`;
+    });
+    s.summaryText = summaryParts.join(', ');
+
+    const getSlotExportStr = (catName) => {
+      const found = updatedItems.find(i => i.category === catName);
+      if (!found) return '미신청';
+      return found.isCustom ? `기타(${found.item} / KCs:${found.kcs})` : found.item;
+    };
+    s.helmet = getSlotExportStr('안전모');
+    s.shoes = getSlotExportStr('안전화');
+    s.glasses = getSlotExportStr('보안경');
+    s.ear = getSlotExportStr('방음용 보호구');
+    s.resp = getSlotExportStr('호흡보호구');
+    s.special = getSlotExportStr('특수보호구');
+
+    // 이미 승인완료된 건이면 지급대장(records) 연동 내역도 함께 갱신
+    if (s.approvalStatus === 'approved') {
+      records = records.filter(r => r.surveyId !== s.surveyId);
+      syncSurveyToLedgerRecords(s);
+      saveRecords();
+    }
+
+    saveSurveys();
+    closeEditSurveyModal();
+    refreshUI();
+    showToast(`[수정완료] ${s.name}(${s.empId})님의 신청서가 수정되었습니다.`);
   }
 
   function exportSurveySheetExcel() {
