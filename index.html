@@ -518,6 +518,62 @@
       border-color: var(--primary);
     }
 
+    /* 지급일자 일괄 등록 바 */
+    .bulk-date-bar {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 10px;
+      padding: 10px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .bulk-date-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .bulk-date-controls input[type="date"] {
+      padding: 6px 10px;
+      border: 1px solid #22c55e;
+      border-radius: 6px;
+      font-size: 13px;
+      background: #fff;
+      font-family: inherit;
+    }
+    .btn-bulk-date-selected {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-bulk-date-selected:hover:not(:disabled) { background: #15803d; }
+    .btn-bulk-date-selected:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    .btn-bulk-date-all {
+      background: #0f766e;
+      color: #fff;
+      border: none;
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-bulk-date-all:hover { background: #115e59; }
+
     /* 결재라인 관리 바 */
     .approver-bar {
       background: #eff6ff;
@@ -640,14 +696,15 @@
     }
     .btn-mini:hover { background: #f1f5f9; }
     .btn-mini-edit {
-      padding: 5px 10px;
-      font-size: 11.5px;
+      padding: 4px 9px;
+      font-size: 11px;
       border-radius: 5px;
       border: 1px solid #93c5fd;
       background: #eff6ff;
       color: #1e40af;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
     .btn-mini-edit:hover { background: #dbeafe; }
     .btn-mini-approve {
@@ -670,6 +727,7 @@
       color: var(--danger);
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
     .btn-mini-del:hover {
       background: var(--danger);
@@ -969,7 +1027,7 @@
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
-      header, .admin-control-panel, .deadline-banner, .summary-grid, .tabs, .filter-bar, .approver-bar, .batch-delete-bar, .no-print, .toast, .approver-ctrl {
+      header, .admin-control-panel, .deadline-banner, .summary-grid, .tabs, .filter-bar, .bulk-date-bar, .approver-bar, .batch-delete-bar, .no-print, .toast, .approver-ctrl {
         display: none !important;
       }
       .container {
@@ -1069,7 +1127,7 @@
       📝 온라인 수요조사 신청/접수
       <span id="pendingCountBadge" class="pending-pill admin-only" style="display:none;">0</span>
     </button>
-    <button class="tab-btn admin-only" id="tabBtn-all" onclick="switchTab('all', this)">📋 지급된 보호구 전체 항목 (관리·선택삭제)</button>
+    <button class="tab-btn admin-only" id="tabBtn-all" onclick="switchTab('all', this)">📋 지급된 보호구 전체 항목 (관리·수정·일괄등록)</button>
     <button class="tab-btn admin-only" id="tabBtn-ledger" onclick="switchTab('ledger', this)">📄 개인보호구 지급대장 (결재·출력 양식)</button>
     <button class="tab-btn admin-only" id="tabBtn-byItem" onclick="switchTab('byItem', this)">🪖 보호구별 지급일 · 이력 조회</button>
     <button class="tab-btn admin-only" id="tabBtn-byEmp" onclick="switchTab('byEmp', this)">👤 사번별 누적 지급현황</button>
@@ -1415,6 +1473,23 @@
       </div>
     </div>
 
+    <!-- 지급일자 일괄 등록 바 (선택 / 전체) -->
+    <div class="bulk-date-bar no-print">
+      <div>
+        <strong>📅 지급일자 일괄 등록:</strong>
+        <span style="color:#166534;">체크한 대상자만 선택 적용하거나, 현재 조회된 목록 전체에 지급일을 한 번에 등록할 수 있습니다.</span>
+      </div>
+      <div class="bulk-date-controls">
+        <input type="date" id="bulkPayDateInput" title="일괄 등록할 지급일자 선택" />
+        <button type="button" class="btn-bulk-date-selected" id="btnBulkDateSelected" disabled onclick="applyBulkDateToSelected()">
+          ✅ 선택 대상자 일괄등록 (0건)
+        </button>
+        <button type="button" class="btn-bulk-date-all" onclick="applyBulkDateToAllFiltered()">
+          📌 현재 목록 전체 일괄등록
+        </button>
+      </div>
+    </div>
+
     <div class="filter-bar no-print">
       <div class="filter-group">
         <input type="text" id="filterSearch" placeholder="사번, 성명, 부서, 품목 검색..." oninput="renderAllTable()" />
@@ -1601,6 +1676,83 @@
         </thead>
         <tbody id="empTableBody"></tbody>
       </table>
+    </div>
+  </div>
+</div>
+
+<!-- [관리자 전용] 지급된 보호구 항목(단건) 수정 모달 -->
+<div id="editRecordModal" class="modal-backdrop">
+  <div class="modal-box wide">
+    <h3>✏️ 지급 보호구 항목 수정</h3>
+    <p>지급일자, 소속(팀), 공정, 품목명, KCs 인증번호, 수량, 비고 등을 수정한 뒤 저장할 수 있습니다.</p>
+    <input type="hidden" id="editRecUid" />
+
+    <div class="form-grid" style="margin-bottom:14px;">
+      <div class="form-field">
+        <label>지급일자 (비워두면 지급대기)</label>
+        <input type="date" id="editRecDate" style="margin-bottom:0;" />
+      </div>
+      <div class="form-field">
+        <label>소속(팀)</label>
+        <input type="text" id="editRecDept" style="margin-bottom:0;" />
+      </div>
+      <div class="form-field">
+        <label>직종/공정</label>
+        <input type="text" id="editRecProcess" style="margin-bottom:0;" />
+      </div>
+      <div class="form-field">
+        <label>사번</label>
+        <input type="text" id="editRecEmpId" style="margin-bottom:0;" />
+      </div>
+      <div class="form-field">
+        <label>성명</label>
+        <input type="text" id="editRecName" style="margin-bottom:0;" />
+      </div>
+      <div class="form-field">
+        <label>보호구 분류</label>
+        <select id="editRecCategory" style="margin-bottom:0; padding:9px 11px;">
+          <option value="안전모">안전모</option>
+          <option value="안전화">안전화</option>
+          <option value="보안경">보안경</option>
+          <option value="방음용 보호구">방음용 보호구</option>
+          <option value="호흡보호구">호흡보호구</option>
+          <option value="특수보호구">특수보호구</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>세부 규격·품목명</label>
+        <input type="text" id="editRecItem" style="margin-bottom:0;" />
+      </div>
+      <div class="form-field">
+        <label>KCs 인증번호</label>
+        <input type="text" id="editRecKcs" style="margin-bottom:0;" />
+      </div>
+      <div class="form-field">
+        <label>지급수량</label>
+        <input type="number" id="editRecQty" min="1" style="margin-bottom:0;" />
+      </div>
+      <div class="form-field">
+        <label>지급사유</label>
+        <select id="editRecReason" style="margin-bottom:0; padding:9px 11px;">
+          <option value="신규지급">신규지급</option>
+          <option value="정기교체">정기교체</option>
+          <option value="노후교체">노후교체</option>
+          <option value="파손교체">파손교체</option>
+          <option value="분실재지급">분실재지급</option>
+          <option value="소모품보충">소모품보충</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-field" style="margin-bottom:16px;">
+      <label>비고 (안전화 사이즈 / 상세 등)</label>
+      <input type="text" id="editRecNote" style="margin-bottom:0;" />
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-mini" onclick="document.getElementById('editRecDate').value=''">지급일로 비우기(대기)</button>
+      <button type="button" class="btn-mini" onclick="closeEditRecordModal()">취소</button>
+      <button type="button" class="btn btn-primary" onclick="saveEditedRecord()">💾 수정 내용 저장</button>
     </div>
   </div>
 </div>
@@ -1798,6 +1950,9 @@
     document.getElementById('cfgDeadlineStart').value = adminSettings.deadlineStart || '';
     document.getElementById('cfgDeadlineEnd').value = adminSettings.deadlineEnd || '';
     document.getElementById('cfgNoticeMsg').value = adminSettings.noticeMsg || '';
+
+    // 일괄 지급일자 기본값을 오늘 날짜로 세팅
+    document.getElementById('bulkPayDateInput').value = new Date().toISOString().slice(0, 10);
 
     initBatchSurveyRows();
     renderApprovalBox();
@@ -2625,6 +2780,132 @@
   }
 
   // =========================================================
+  // [관리자 전용] 지급된 보호구 전체 항목 (단건) 수정 모달
+  // =========================================================
+  function openEditRecordModal(uid) {
+    if (!isAdmin) return;
+    const r = records.find(item => item.uid === uid);
+    if (!r) return;
+
+    document.getElementById('editRecUid').value = r.uid;
+    document.getElementById('editRecDate').value = /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : '';
+    document.getElementById('editRecDept').value = r.dept || '';
+    document.getElementById('editRecProcess').value = r.process || '';
+    document.getElementById('editRecEmpId').value = r.empId || '';
+    document.getElementById('editRecName').value = r.name || '';
+    document.getElementById('editRecCategory').value = r.category || '안전모';
+    document.getElementById('editRecItem').value = r.item || '';
+    document.getElementById('editRecKcs').value = r.kcs || '';
+    document.getElementById('editRecQty').value = r.qty || 1;
+    document.getElementById('editRecReason').value = r.reason || '신규지급';
+    document.getElementById('editRecNote').value = r.note || '';
+
+    document.getElementById('editRecordModal').classList.add('show');
+  }
+
+  function closeEditRecordModal() {
+    document.getElementById('editRecordModal').classList.remove('show');
+  }
+
+  function saveEditedRecord() {
+    if (!isAdmin) return;
+    const uid = document.getElementById('editRecUid').value;
+    const r = records.find(item => item.uid === uid);
+    if (!r) return;
+
+    const dateVal = document.getElementById('editRecDate').value;
+    const dept = document.getElementById('editRecDept').value.trim();
+    const process = document.getElementById('editRecProcess').value.trim();
+    const empId = document.getElementById('editRecEmpId').value.trim();
+    const name = document.getElementById('editRecName').value.trim();
+    const category = document.getElementById('editRecCategory').value;
+    const item = document.getElementById('editRecItem').value.trim();
+    const kcs = document.getElementById('editRecKcs').value.trim();
+    const qty = Math.max(1, Number(document.getElementById('editRecQty').value) || 1);
+    const reason = document.getElementById('editRecReason').value;
+    const note = document.getElementById('editRecNote').value.trim();
+
+    if (!empId || !name || !item) {
+      alert('사번, 성명, 세부 규격·품목명은 필수 입력 항목입니다.');
+      return;
+    }
+
+    r.date = dateVal ? dateVal : '지급대기';
+    r.dept = dept;
+    r.process = process;
+    r.empId = empId;
+    r.name = name;
+    r.category = category;
+    r.item = item;
+    r.kcs = kcs || DEFAULT_KCS_MAP[item] || 'KCs 인증';
+    r.qty = qty;
+    r.reason = reason;
+    r.note = note;
+
+    saveRecords();
+    closeEditRecordModal();
+    refreshUI();
+    showToast(`[수정완료] ${r.name}(${r.item}) 항목이 수정되었습니다.`);
+  }
+
+  // =========================================================
+  // [관리자 전용] 지급일자 일괄 등록 (선택 대상자 / 전체 목록)
+  // =========================================================
+  function applyBulkDateToSelected() {
+    if (!isAdmin) return;
+    const dateVal = document.getElementById('bulkPayDateInput').value;
+    if (!dateVal) {
+      alert('일괄 등록할 지급일자를 먼저 선택해 주세요.');
+      document.getElementById('bulkPayDateInput').focus();
+      return;
+    }
+    const count = selectedUids.size;
+    if (count === 0) return;
+
+    if (!confirm(`체크하신 ${count}건의 대상자 지급일자를 '${dateVal}'로 일괄 등록하시겠습니까?`)) return;
+
+    let updated = 0;
+    records.forEach(r => {
+      if (selectedUids.has(r.uid)) {
+        r.date = dateVal;
+        updated++;
+      }
+    });
+
+    saveRecords();
+    refreshUI();
+    showToast(`선택한 ${updated}건의 지급일자가 '${dateVal}'로 일괄 등록되었습니다.`);
+  }
+
+  function applyBulkDateToAllFiltered() {
+    if (!isAdmin) return;
+    const dateVal = document.getElementById('bulkPayDateInput').value;
+    if (!dateVal) {
+      alert('일괄 등록할 지급일자를 먼저 선택해 주세요.');
+      document.getElementById('bulkPayDateInput').focus();
+      return;
+    }
+    const targetList = getFilteredRecords();
+    if (targetList.length === 0) {
+      alert('일괄 등록할 항목이 없습니다.');
+      return;
+    }
+
+    if (!confirm(`현재 조회된 목록 전체(${targetList.length}건)의 지급일자를 '${dateVal}'로 일괄 등록하시겠습니까?`)) return;
+
+    const targetUidSet = new Set(targetList.map(r => r.uid));
+    records.forEach(r => {
+      if (targetUidSet.has(r.uid)) {
+        r.date = dateVal;
+      }
+    });
+
+    saveRecords();
+    refreshUI();
+    showToast(`현재 목록 전체(${targetList.length}건)의 지급일자가 '${dateVal}'로 일괄 등록되었습니다.`);
+  }
+
+  // =========================================================
   // [관리자 전용] 온라인 수요조사 신청서 수정 기능
   // =========================================================
   function openEditSurveyModal(surveyId) {
@@ -2741,7 +3022,6 @@
     s.resp = getSlotExportStr('호흡보호구');
     s.special = getSlotExportStr('특수보호구');
 
-    // 이미 승인완료된 건이면 지급대장(records) 연동 내역도 함께 갱신
     if (s.approvalStatus === 'approved') {
       records = records.filter(r => r.surveyId !== s.surveyId);
       syncSurveyToLedgerRecords(s);
@@ -3231,9 +3511,16 @@
 
   function updateSelectionUI() {
     const btn = document.getElementById('btnDeleteSelected');
+    const bulkBtn = document.getElementById('btnBulkDateSelected');
     const count = selectedUids.size;
+
     btn.disabled = count === 0;
     btn.textContent = `🗑️ 선택 항목 삭제 (${count}건)`;
+
+    if (bulkBtn) {
+      bulkBtn.disabled = count === 0;
+      bulkBtn.textContent = `✅ 선택 대상자 일괄등록 (${count}건)`;
+    }
 
     const currentList = getFilteredRecords();
     const allChecked = currentList.length > 0 && currentList.every(r => selectedUids.has(r.uid));
@@ -3457,7 +3744,10 @@
           <td>${r.qty}</td>
           <td style="color:#475569;">${r.note || '-'}</td>
           <td>
-            <button class="btn-mini-del" onclick="deleteSingleRecord('${r.uid}')">삭제</button>
+            <div style="display:flex; gap:4px; align-items:center;">
+              <button class="btn-mini-edit" onclick="openEditRecordModal('${r.uid}')">✏️ 수정</button>
+              <button class="btn-mini-del" onclick="deleteSingleRecord('${r.uid}')">삭제</button>
+            </div>
           </td>
         </tr>
       `;
