@@ -573,6 +573,33 @@
       cursor: pointer;
     }
     .btn-bulk-date-all:hover { background: #115e59; }
+    .btn-bulk-wait-selected {
+      background: #f59e0b;
+      color: #fff;
+      border: none;
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-bulk-wait-selected:hover:not(:disabled) { background: #d97706; }
+    .btn-bulk-wait-selected:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    .btn-bulk-wait-all {
+      background: #64748b;
+      color: #fff;
+      border: none;
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-bulk-wait-all:hover { background: #475569; }
 
     /* 결재라인 관리 바 */
     .approver-bar {
@@ -1473,11 +1500,11 @@
       </div>
     </div>
 
-    <!-- 지급일자 일괄 등록 바 (선택 / 전체) -->
+    <!-- 지급일자 일괄 등록 및 지급대기 변환 바 -->
     <div class="bulk-date-bar no-print">
       <div>
-        <strong>📅 지급일자 일괄 등록:</strong>
-        <span style="color:#166534;">체크한 대상자만 선택 적용하거나, 현재 조회된 목록 전체에 지급일을 한 번에 등록할 수 있습니다.</span>
+        <strong>📅 지급일자 일괄 등록 / 대기 변환:</strong>
+        <span style="color:#166534;">체크한 대상자만 선택 적용하거나, 현재 조회된 목록 전체를 일괄 변경할 수 있습니다.</span>
       </div>
       <div class="bulk-date-controls">
         <input type="date" id="bulkPayDateInput" title="일괄 등록할 지급일자 선택" />
@@ -1486,6 +1513,12 @@
         </button>
         <button type="button" class="btn-bulk-date-all" onclick="applyBulkDateToAllFiltered()">
           📌 현재 목록 전체 일괄등록
+        </button>
+        <button type="button" class="btn-bulk-wait-selected" id="btnBulkWaitSelected" disabled onclick="applyBulkWaitToSelected()">
+          ↩️ 선택 항목 지급대기 (0건)
+        </button>
+        <button type="button" class="btn-bulk-wait-all" onclick="applyBulkWaitToAllFiltered()">
+          ↩️ 전체 목록 지급대기
         </button>
       </div>
     </div>
@@ -1951,7 +1984,6 @@
     document.getElementById('cfgDeadlineEnd').value = adminSettings.deadlineEnd || '';
     document.getElementById('cfgNoticeMsg').value = adminSettings.noticeMsg || '';
 
-    // 일괄 지급일자 기본값을 오늘 날짜로 세팅
     document.getElementById('bulkPayDateInput').value = new Date().toISOString().slice(0, 10);
 
     initBatchSurveyRows();
@@ -2849,7 +2881,7 @@
   }
 
   // =========================================================
-  // [관리자 전용] 지급일자 일괄 등록 (선택 대상자 / 전체 목록)
+  // [관리자 전용] 지급일자 일괄 등록 및 지급대기 일괄 변환
   // =========================================================
   function applyBulkDateToSelected() {
     if (!isAdmin) return;
@@ -2903,6 +2935,48 @@
     saveRecords();
     refreshUI();
     showToast(`현재 목록 전체(${targetList.length}건)의 지급일자가 '${dateVal}'로 일괄 등록되었습니다.`);
+  }
+
+  function applyBulkWaitToSelected() {
+    if (!isAdmin) return;
+    const count = selectedUids.size;
+    if (count === 0) return;
+
+    if (!confirm(`체크하신 ${count}건의 항목을 다시 '지급대기' 상태로 되돌리시겠습니까?`)) return;
+
+    let updated = 0;
+    records.forEach(r => {
+      if (selectedUids.has(r.uid)) {
+        r.date = '지급대기';
+        updated++;
+      }
+    });
+
+    saveRecords();
+    refreshUI();
+    showToast(`선택한 ${updated}건이 '지급대기' 상태로 변환되었습니다.`);
+  }
+
+  function applyBulkWaitToAllFiltered() {
+    if (!isAdmin) return;
+    const targetList = getFilteredRecords();
+    if (targetList.length === 0) {
+      alert('변환할 항목이 없습니다.');
+      return;
+    }
+
+    if (!confirm(`현재 조회된 목록 전체(${targetList.length}건)를 다시 '지급대기' 상태로 되돌리시겠습니까?`)) return;
+
+    const targetUidSet = new Set(targetList.map(r => r.uid));
+    records.forEach(r => {
+      if (targetUidSet.has(r.uid)) {
+        r.date = '지급대기';
+      }
+    });
+
+    saveRecords();
+    refreshUI();
+    showToast(`현재 목록 전체(${targetList.length}건)가 '지급대기' 상태로 변환되었습니다.`);
   }
 
   // =========================================================
@@ -3512,6 +3586,7 @@
   function updateSelectionUI() {
     const btn = document.getElementById('btnDeleteSelected');
     const bulkBtn = document.getElementById('btnBulkDateSelected');
+    const bulkWaitBtn = document.getElementById('btnBulkWaitSelected');
     const count = selectedUids.size;
 
     btn.disabled = count === 0;
@@ -3520,6 +3595,11 @@
     if (bulkBtn) {
       bulkBtn.disabled = count === 0;
       bulkBtn.textContent = `✅ 선택 대상자 일괄등록 (${count}건)`;
+    }
+
+    if (bulkWaitBtn) {
+      bulkWaitBtn.disabled = count === 0;
+      bulkWaitBtn.textContent = `↩️ 선택 항목 지급대기 (${count}건)`;
     }
 
     const currentList = getFilteredRecords();
